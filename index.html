@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Blueprint Visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0d14;
+    --bg-grad: radial-gradient(1100px 560px at 50% -12%, #1a1d31 0%, #0c0d14 62%);
+    --surface: #14161f;
+    --surface2: #1b1e29;
+    --border: #282b3a;
+    --accent: #7c5cff;
+    --accent2: #ff6b9d;
+    --accent3: #34d399;
+    --text: #e8eaf1;
+    --text-muted: #969cb2;
+    --blueprint: #141b2e;
+    --blueprint-border: #3b82f6;
+    --object: #0f1f1a;
+    --object-border: #34d399;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    background-image: var(--bg-grad);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: var(--font-ui);
+    min-height: 100vh;
+    padding: 34px 24px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    margin-bottom: 6px;
+    background: linear-gradient(92deg, #a78bfa 0%, #7c5cff 45%, #34d399 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin-bottom: 28px;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .panel {
+    background: linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0) 120px), var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 18px 40px -20px rgba(0,0,0,0.75);
+  }
+
+  .panel-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    margin-top: 12px;
+    font-weight: 600;
+  }
+
+  input, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: none;
+  }
+
+  input:focus, textarea:focus { border-color: var(--accent); }
+
+  .row-input {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+    align-items: center;
+  }
+
+  .row-input input { flex: 1; }
+
+  .btn-remove {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 5px;
+    width: 28px; height: 28px;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .btn-remove:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .btn-add {
+    background: none;
+    border: 1px dashed var(--border);
+    color: var(--text-muted);
+    border-radius: 7px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    width: 100%;
+    transition: all 0.2s;
+    margin-top: 2px;
+  }
+  .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #8b6bff, #6d4dff);
+    border: none;
+    box-shadow: 0 8px 20px -8px rgba(124,92,255,0.7);
+    color: #fff;
+    border-radius: 8px;
+    padding: 10px 20px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 700;
+    width: 100%;
+    margin-top: 18px;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-instantiate {
+    background: linear-gradient(135deg, #3ee0b0, #22b88a);
+    color: #06241b;
+    box-shadow: 0 8px 20px -8px rgba(52,211,153,0.6);
+    margin-top: 10px;
+  }
+
+  /* ── BLUEPRINT CARD ── */
+  .blueprint-card {
+    background: var(--blueprint);
+    border: 2px solid var(--blueprint-border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: none;
+    margin-bottom: 16px;
+  }
+
+  .card-header {
+    background: var(--blueprint-border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-header .keyword {
+    color: #93c5fd;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+  }
+
+  .card-header .classname {
+    color: #fde68a;
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .card-header .badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .card-body { padding: 14px 16px; }
+
+  .section-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    margin-top: 12px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  .attr-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .attr-row:last-child { border-bottom: none; }
+
+  .attr-icon { font-size: 0.75rem; width: 16px; text-align: center; }
+  .attr-name { color: #a5f3fc; }
+  .attr-type { color: var(--text-muted); font-size: 0.72rem; }
+  .attr-default { color: #86efac; font-size: 0.72rem; margin-left: auto; }
+
+  .method-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .method-row:last-child { border-bottom: none; }
+  .method-name { color: #c4b5fd; }
+  .method-params { color: var(--text-muted); font-size: 0.72rem; }
+  .method-return { color: #fde68a; font-size: 0.7rem; margin-left: auto; }
+
+  /* ── OBJECT CARDS ── */
+  .objects-area { display: flex; flex-direction: column; gap: 16px; }
+
+  .object-card {
+    background: var(--object);
+    border: 2px solid var(--object-border);
+    border-radius: 10px;
+    overflow: hidden;
+    animation: slideIn 0.35s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .obj-header {
+    background: rgba(34,197,94,0.15);
+    border-bottom: 1px solid var(--object-border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .obj-varname {
+    color: #86efac;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .obj-type {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .obj-badge {
+    margin-left: auto;
+    background: rgba(34,197,94,0.2);
+    color: #86efac;
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .obj-body { padding: 12px 16px; }
+
+  .obj-attr-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .obj-attr-row:last-child { border-bottom: none; }
+
+  .obj-attr-name { color: #a5f3fc; min-width: 100px; }
+  .obj-attr-eq { color: var(--text-muted); }
+  .obj-attr-val { color: #fde68a; }
+
+  .obj-methods-row {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .method-chip {
+    display: inline-block;
+    background: rgba(196,181,253,0.1);
+    border: 1px solid rgba(196,181,253,0.2);
+    color: #c4b5fd;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    margin: 2px 2px 0 0;
+  }
+
+  .arrow-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    margin: 6px 0;
+    font-style: italic;
+  }
+
+  .arrow-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  /* instantiate form */
+  .inst-form {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: none;
+  }
+
+  .inst-form-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent3);
+    margin-bottom: 12px;
+    font-family: var(--font-mono);
+  }
+
+  .inst-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .inst-row label {
+    margin: 0;
+    min-width: 110px;
+    color: #a5f3fc;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .inst-row input {
+    flex: 1;
+    padding: 6px 8px;
+    font-size: 0.8rem;
+  }
+
+  .var-name-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .var-name-row label {
+    margin: 0;
+    min-width: 110px;
+    color: #86efac;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .empty-state {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    text-align: center;
+    padding: 32px 16px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    line-height: 1.6;
+  }
+
+  .tab-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: linear-gradient(135deg, #8b6bff, #6d4dff);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 6px 16px -8px rgba(124,92,255,0.8);
+  }
+
+  .right-view { display: none; }
+  .right-view.active { display: block; }
+
+  .code-preview {
+    background: #0a0c12;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.75;
+    white-space: pre;
+    overflow-x: auto;
+    color: var(--text);
+  }
+
+  .kw { color: #ff7b72; }
+  .cn { color: #fde68a; }
+  .fn { color: #d2a8ff; }
+  .st { color: #a5d6ff; }
+  .cm { color: #8b949e; }
+  .nm { color: #79c0ff; }
+
+  .trace-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    transition: background 0.2s;
+    white-space: pre;
+  }
+  .trace-line.active {
+    background: rgba(108,99,255,0.25);
+    border-left: 3px solid var(--accent);
+    margin-left: -3px;
+  }
+  .trace-line.done {
+    background: rgba(34,197,94,0.07);
+    opacity: 0.7;
+  }
+  .line-num {
+    color: var(--text-muted);
+    min-width: 20px;
+    text-align: right;
+    font-size: 0.72rem;
+    padding-top: 1px;
+    user-select: none;
+  }
+  .mem-row {
+    display: flex;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    animation: fadeIn 0.3s ease;
+  }
+  .mem-row:last-child { border-bottom: none; }
+  .mem-key { color: #a5f3fc; min-width: 120px; }
+  .mem-arrow { color: var(--text-muted); }
+  .mem-val { color: #fde68a; }
+  @keyframes fadeIn { from { opacity:0; transform:translateX(-6px); } to { opacity:1; transform:none; } }
+
+  .method-out { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .call-line {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    padding: 7px 10px;
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    animation: fadeIn 0.3s ease;
+  }
+  .method-chip:hover { border-color: var(--accent); }
+
+  .mini-select, .mini-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    padding: 5px 6px;
+    outline: none;
+  }
+  .mini-select:focus, .mini-input:focus { border-color: var(--accent); }
+  .cond-pre { font-family: var(--font-mono); font-size: 0.74rem; color: #79c0ff; white-space: nowrap; }
+  .trace-lbl { font-size:0.72rem; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:1px; min-width:52px; }
+  .trace-line.untaken { opacity: 0.38; }
+
+  @media (max-width: 700px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🧬 Class Blueprint Visualizer</h1>
+<p class="subtitle">Design a class → see the blueprint → instantiate objects</p>
+
+<div class="main-grid">
+
+  <!-- LEFT: Builder -->
+  <div class="panel">
+    <div class="panel-title"><span class="dot"></span>Class Builder</div>
+
+    <label>Class Name</label>
+    <input type="text" id="className" placeholder="e.g. Student" />
+
+    <label>Attributes <span style="color:var(--text-muted);font-weight:400">(name : type)</span></label>
+    <div id="attrList"></div>
+    <button class="btn-add" onclick="addAttr()">+ Add Attribute</button>
+
+    <label>Methods <span style="color:var(--text-muted);font-weight:400">(name)</span></label>
+    <div id="methodList"></div>
+    <button class="btn-add" onclick="addMethod()">+ Add Method</button>
+
+    <button class="btn-primary" onclick="generateBlueprint()">⚙ Generate Blueprint</button>
+  </div>
+
+  <!-- RIGHT: Output -->
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--accent3)"></span>Output</div>
+
+    <div class="tab-row">
+      <div class="tab active" onclick="switchTab('blueprint', this)">Blueprint</div>
+      <div class="tab" onclick="switchTab('instantiate', this)">Instantiate</div>
+      <div class="tab" onclick="switchTab('code', this)">Code</div>
+      <div class="tab" onclick="switchTab('trace', this)">▶ Trace</div>
+    </div>
+
+    <!-- Blueprint view -->
+    <div class="right-view active" id="view-blueprint">
+      <div class="blueprint-card" id="blueprintCard"></div>
+      <div class="empty-state" id="blueprintEmpty">
+        Fill in the class details on the left<br>and click <strong>Generate Blueprint</strong>
+      </div>
+    </div>
+
+    <!-- Instantiate view -->
+    <div class="right-view" id="view-instantiate">
+      <div class="inst-form" id="instForm">
+        <div class="inst-form-title" id="instFormTitle">Instantiate Student()</div>
+        <div class="var-name-row">
+          <label>Variable name</label>
+          <input type="text" id="varName" placeholder="e.g. student1" />
+        </div>
+        <div id="instFields"></div>
+        <button class="btn-primary btn-instantiate" onclick="createObject()">▶ Instantiate</button>
+      </div>
+      <div class="empty-state" id="instEmpty">
+        Generate a blueprint first,<br>then come here to instantiate objects.
+      </div>
+
+      <div id="objectsArea" style="margin-top:16px"></div>
+    </div>
+
+    <!-- Code view -->
+    <div class="right-view" id="view-code">
+      <div class="code-preview" id="codePreview">Generate a blueprint to see the Python code.</div>
+    </div>
+
+    <!-- Trace view -->
+    <div class="right-view" id="view-trace">
+      <div class="empty-state" id="traceEmpty">
+        Instantiate at least one object first,<br>then come here to see the execution trace.
+      </div>
+      <div id="tracePanel" style="display:none">
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="trace-lbl">Object</div>
+            <select id="traceObjectSelect" class="mini-select" style="flex:1;font-size:0.8rem"></select>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="trace-lbl">Run</div>
+            <select id="traceTargetSelect" class="mini-select" style="flex:1;font-size:0.8rem"></select>
+            <button class="btn-primary" style="margin:0;width:auto;padding:6px 14px;font-size:0.8rem" onclick="startTrace()">▶ Run</button>
+          </div>
+        </div>
+        <div id="traceCode" class="code-preview" style="margin-bottom:12px;min-height:120px"></div>
+        <div id="traceStepInfo" style="display:none">
+          <div style="display:flex;gap:8px;margin-bottom:10px">
+            <button id="btnPrev" onclick="traceStep(-1)" style="flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:7px;cursor:pointer;font-size:0.8rem">◀ Prev</button>
+            <div id="stepCounter" style="flex:1;text-align:center;font-size:0.78rem;color:var(--text-muted);padding:7px;background:var(--surface2);border-radius:7px;border:1px solid var(--border)"></div>
+            <button id="btnNext" onclick="traceStep(1)" style="flex:1;background:var(--accent);border:none;color:#fff;border-radius:7px;padding:7px;cursor:pointer;font-size:0.8rem">Next ▶</button>
+          </div>
+          <div id="traceExplanation" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:0.82rem;line-height:1.6"></div>
+          <div id="traceMemory" style="margin-top:10px;background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:var(--font-mono);font-size:0.76rem"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let attrs = [];
+let methods = [];
+let currentClass = null;
+let objects = [];
+
+function addAttr(name='', type='str') {
+  const id = Date.now() + Math.random();
+  attrs.push({ id, name, type });
+  renderAttrList();
+}
+
+function addMethod(name='', returns='', cond=null) {
+  const id = Date.now() + Math.random();
+  methods.push({ id, name, returns, cond });
+  renderMethodList();
+}
+
+function removeAttr(id) {
+  attrs = attrs.filter(a => a.id !== id);
+  renderAttrList();
+}
+
+function removeMethod(id) {
+  methods = methods.filter(m => m.id !== id);
+  renderMethodList();
+}
+
+function renderAttrList() {
+  const el = document.getElementById('attrList');
+  el.innerHTML = '';
+  attrs.forEach(a => {
+    const row = document.createElement('div');
+    row.className = 'row-input';
+    row.innerHTML = `
+      <input type="text" placeholder="name e.g. student_name" value="${a.name}"
+        oninput="updateAttr(${a.id}, 'name', this.value)" />
+      <input type="text" placeholder="type e.g. str" value="${a.type}" style="max-width:80px"
+        oninput="updateAttr(${a.id}, 'type', this.value)" />
+      <button class="btn-remove" onclick="removeAttr(${a.id})">×</button>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function renderMethodList() {
+  const el = document.getElementById('methodList');
+  el.innerHTML = '';
+  const attrNames = attrs.filter(a => a.name.trim());
+  methods.forEach(m => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)';
+    let sub;
+    if (m.cond) {
+      const attrOpts = attrNames.map(a=>`<option value="${a.name}" ${a.name===m.cond.attr?'selected':''}>${a.name}</option>`).join('');
+      const ops = ['>=','>','<=','<','==','!='].map(o=>`<option ${o===m.cond.op?'selected':''}>${o}</option>`).join('');
+      sub = `
+        <div style="font-size:0.7rem;color:var(--accent3);margin:2px 0 5px;font-weight:700">IF / ELSE CONDITION</div>
+        <div class="row-input" style="margin-bottom:5px">
+          <span class="cond-pre">if self.</span>
+          <select class="mini-select" style="flex:1" onchange="updateCond(${m.id},'attr',this.value)">${attrOpts}</select>
+          <select class="mini-select" style="width:52px" onchange="updateCond(${m.id},'op',this.value)">${ops}</select>
+          <input class="mini-input" style="width:56px" value="${(m.cond.val||'').replace(/"/g,'&quot;')}" oninput="updateCond(${m.id},'val',this.value)" placeholder="80" />
+        </div>
+        <input class="mini-input" style="width:100%;margin-bottom:5px" value="${(m.cond.ifTrue||'').replace(/"/g,'&quot;')}" oninput="updateCond(${m.id},'ifTrue',this.value)" placeholder="return if TRUE, e.g. {student_name} is eligible" />
+        <input class="mini-input" style="width:100%" value="${(m.cond.ifFalse||'').replace(/"/g,'&quot;')}" oninput="updateCond(${m.id},'ifFalse',this.value)" placeholder="return if FALSE, e.g. {student_name} not eligible" />
+        <button class="btn-add" style="margin-top:6px" onclick="toggleCond(${m.id})">↺ switch to a plain return</button>
+      `;
+    } else {
+      sub = `
+        <input type="text" class="mini-input" style="width:100%" placeholder="optional return, e.g. Report for {student_name}" value="${(m.returns||'').replace(/"/g,'&quot;')}" oninput="updateMethod(${m.id}, 'returns', this.value)" />
+        <button class="btn-add" style="margin-top:6px" onclick="toggleCond(${m.id})">＋ make it an if / else</button>
+      `;
+    }
+    wrap.innerHTML = `
+      <div class="row-input" style="margin-bottom:5px">
+        <input type="text" placeholder="method name e.g. generate_report" value="${(m.name||'').replace(/"/g,'&quot;')}"
+          oninput="updateMethod(${m.id}, 'name', this.value)" />
+        <button class="btn-remove" onclick="removeMethod(${m.id})">×</button>
+      </div>
+      ${sub}
+    `;
+    el.appendChild(wrap);
+  });
+}
+
+function updateAttr(id, field, val) {
+  const a = attrs.find(x => x.id === id);
+  if (a) a[field] = val;
+}
+
+function updateMethod(id, field, val) {
+  const m = methods.find(x => x.id === id);
+  if (m) m[field] = val;
+}
+
+function updateCond(id, field, val) {
+  const m = methods.find(x => x.id === id);
+  if (m && m.cond) m.cond[field] = val;
+}
+
+function toggleCond(id) {
+  const m = methods.find(x => x.id === id);
+  if (!m) return;
+  if (m.cond) { m.cond = null; }
+  else {
+    const first = attrs.filter(a => a.name.trim())[0];
+    m.cond = { attr: first ? first.name : '', op: '>=', val: '', ifTrue: '', ifFalse: '' };
+  }
+  renderMethodList();
+}
+
+function generateBlueprint() {
+  const name = document.getElementById('className').value.trim();
+  if (!name) { alert('Please enter a class name.'); return; }
+
+  const cleanAttrs = attrs.filter(a => a.name.trim());
+  const cleanMethods = methods.filter(m => m.name.trim());
+
+  currentClass = { name, attrs: cleanAttrs, methods: cleanMethods };
+  objects = [];
+
+  renderBlueprintCard();
+  renderInstForm();
+  renderCode();
+  document.getElementById('objectsArea').innerHTML = '';
+}
+
+function renderBlueprintCard() {
+  const c = currentClass;
+  const card = document.getElementById('blueprintCard');
+  const empty = document.getElementById('blueprintEmpty');
+
+  let attrHTML = '';
+  if (c.attrs.length) {
+    attrHTML += `<div class="section-label">Attributes</div>`;
+    c.attrs.forEach(a => {
+      attrHTML += `<div class="attr-row">
+        <span class="attr-icon">📌</span>
+        <span class="attr-name">${a.name}</span>
+        <span class="attr-type">: ${a.type || 'any'}</span>
+        <span class="attr-default">← __init__</span>
+      </div>`;
+    });
+  }
+
+  let methodHTML = '';
+  methodHTML += `<div class="section-label">Methods</div>`;
+  methodHTML += `<div class="method-row">
+    <span class="attr-icon">⚙</span>
+    <span class="method-name">__init__</span>
+    <span class="method-params">(self${c.attrs.map(a=>', '+a.name).join('')})</span>
+    <span class="method-return">constructor</span>
+  </div>`;
+  c.methods.forEach(m => {
+    const ret = ((m.cond && m.cond.attr) || (m.returns && m.returns.trim())) ? 'returns str' : 'returns None';
+    methodHTML += `<div class="method-row">
+      <span class="attr-icon">▶</span>
+      <span class="method-name">${m.name}</span>
+      <span class="method-params">(self)</span>
+      <span class="method-return">${ret}</span>
+    </div>`;
+  });
+
+  card.innerHTML = `
+    <div class="card-header">
+      <span class="keyword">class</span>
+      <span class="classname">${c.name}</span>
+      <span class="badge">BLUEPRINT</span>
+    </div>
+    <div class="card-body">
+      ${attrHTML}
+      ${methodHTML}
+    </div>
+  `;
+
+  card.style.display = 'block';
+  empty.style.display = 'none';
+}
+
+function renderInstForm() {
+  const c = currentClass;
+  const form = document.getElementById('instForm');
+  const empty = document.getElementById('instEmpty');
+  const title = document.getElementById('instFormTitle');
+  const fields = document.getElementById('instFields');
+
+  title.textContent = `Instantiate ${c.name}()`;
+
+  fields.innerHTML = '';
+  c.attrs.forEach(a => {
+    const row = document.createElement('div');
+    row.className = 'inst-row';
+    row.innerHTML = `
+      <label>${a.name}</label>
+      <input type="text" id="inst_${a.name}" placeholder="${a.type || 'value'}" />
+    `;
+    fields.appendChild(row);
+  });
+
+  form.style.display = 'block';
+  empty.style.display = 'none';
+}
+
+function createObject() {
+  const c = currentClass;
+  const varName = document.getElementById('varName').value.trim() || `${c.name.toLowerCase()}${objects.length + 1}`;
+  const vals = {};
+  c.attrs.forEach(a => {
+    vals[a.name] = document.getElementById('inst_' + a.name).value.trim() || `<${a.type || 'value'}>`;
+  });
+
+  objects.push({ varName, vals, className: c.name, methods: c.methods });
+  renderObjects();
+
+  document.getElementById('varName').value = '';
+  c.attrs.forEach(a => { document.getElementById('inst_' + a.name).value = ''; });
+
+  // refresh trace panel if open
+  if (document.getElementById('view-trace').classList.contains('active')) refreshTracePanel();
+}
+
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtVal(v){ return isNaN(v) ? '"'+escHtml(v)+'"' : v; }
+function renderTemplate(t, obj){ return (t||'').replace(/\{(\w+)\}/g,(mm,k)=> obj.vals[k]!==undefined ? obj.vals[k] : mm); }
+function evalCond(obj, cond){
+  let l = obj.vals[cond.attr], r = cond.val;
+  const ln = parseFloat(l), rn = parseFloat(r);
+  if(!isNaN(ln) && !isNaN(rn) && String(ln)===String(l).trim()){ l=ln; r=rn; } else { l=String(l); r=String(r); }
+  switch(cond.op){
+    case '>=': return l>=r; case '<=': return l<=r;
+    case '>': return l>r; case '<': return l<r;
+    case '==': return l==r; case '!=': return l!=r;
+  }
+  return false;
+}
+function selfMem(obj){ const m={'self':'&lt;'+obj.className+' instance&gt;'}; Object.entries(obj.vals).forEach(([k,v])=>{ m['self.'+k]=fmtVal(v); }); return m; }
+
+function callMethod(objIdx, methodIdx) {
+  const obj = objects[objIdx];
+  const m = obj.methods[methodIdx];
+  const out = document.getElementById('methodOut_' + objIdx);
+  let result, extra = '';
+  if (m.cond && m.cond.attr) {
+    const res = evalCond(obj, m.cond);
+    const txt = escHtml(renderTemplate(res ? m.cond.ifTrue : m.cond.ifFalse, obj));
+    result = '"' + txt + '"';
+    extra = `<div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px">if ${fmtVal(obj.vals[m.cond.attr])} ${escHtml(m.cond.op)} ${escHtml(m.cond.val)} → <strong>${res}</strong> → ${res?'if':'else'} branch</div>`;
+  } else if (m.returns && m.returns.trim()) {
+    result = '"' + escHtml(renderTemplate(m.returns, obj)) + '"';
+  } else {
+    result = 'None  ← method body is just `pass`';
+  }
+  out.innerHTML = `<div class="call-line"><span style="color:#c4b5fd">${obj.varName}.${m.name}()</span> <span style="color:var(--text-muted)">→</span> <span style="color:#fde68a">${result}</span>${extra}</div>`;
+}
+
+function renderObjects() {
+  const area = document.getElementById('objectsArea');
+  area.innerHTML = '';
+
+  if (objects.length === 0) return;
+
+  const arrow = document.createElement('div');
+  arrow.className = 'arrow-area';
+  arrow.innerHTML = `<div class="arrow-line"></div> blueprint → object <div class="arrow-line"></div>`;
+  area.appendChild(arrow);
+
+  objects.forEach((obj, i) => {
+    const card = document.createElement('div');
+    card.className = 'object-card';
+
+    let attrHTML = '';
+    Object.entries(obj.vals).forEach(([k, v]) => {
+      const display = isNaN(v) ? `"${v}"` : v;
+      attrHTML += `<div class="obj-attr-row">
+        <span class="obj-attr-name">self.${k}</span>
+        <span class="obj-attr-eq">=</span>
+        <span class="obj-attr-val">${display}</span>
+      </div>`;
+    });
+
+    let methodChips = `<div class="obj-methods-row"><span style="margin-right:6px">Methods (click to call):</span>`;
+    methodChips += `<span class="method-chip" style="opacity:0.55">__init__() ✓</span>`;
+    obj.methods.forEach((m, mi) => {
+      methodChips += `<span class="method-chip" style="cursor:pointer" onclick="callMethod(${i}, ${mi})">${m.name}()</span>`;
+    });
+    if (!obj.methods.length) methodChips += `<span style="color:var(--text-muted)">(none defined)</span>`;
+    methodChips += `</div><div class="method-out" id="methodOut_${i}"></div>`;
+
+    card.innerHTML = `
+      <div class="obj-header">
+        <span class="obj-varname">${obj.varName}</span>
+        <span class="obj-type">= ${obj.className}(...)</span>
+        <span class="obj-badge">OBJECT</span>
+      </div>
+      <div class="obj-body">
+        ${attrHTML}
+        ${methodChips}
+      </div>
+    `;
+    area.appendChild(card);
+  });
+}
+
+function renderCode() {
+  const c = currentClass;
+  const pre = document.getElementById('codePreview');
+  const attrList = c.attrs.map(a => a.name).join(', ');
+  const initParams = c.attrs.length ? `, ${attrList}` : '';
+  let code = `<span class="kw">class</span> <span class="cn">${c.name}</span>:\n`;
+  code += `    <span class="cm"># Constructor — called when object is created</span>\n`;
+  code += `    <span class="kw">def</span> <span class="fn">__init__</span>(<span class="nm">self</span>${initParams}):\n`;
+  if (c.attrs.length) {
+    c.attrs.forEach(a => {
+      code += `        <span class="nm">self</span>.${a.name} = ${a.name}\n`;
+    });
+  } else {
+    code += `        <span class="kw">pass</span>\n`;
+  }
+  c.methods.forEach(m => {
+    code += `\n    <span class="kw">def</span> <span class="fn">${m.name}</span>(<span class="nm">self</span>):\n`;
+    if (m.cond && m.cond.attr) {
+      const op = escHtml(m.cond.op);
+      const tb = m.cond.ifTrue.replace(/\{(\w+)\}/g,(mm,k)=>`{<span class="nm">self</span>.${k}}`);
+      const fb = m.cond.ifFalse.replace(/\{(\w+)\}/g,(mm,k)=>`{<span class="nm">self</span>.${k}}`);
+      code += `        <span class="kw">if</span> <span class="nm">self</span>.${m.cond.attr} ${op} ${escHtml(m.cond.val)}:\n`;
+      code += `            <span class="kw">return</span> <span class="st">f"${tb}"</span>\n`;
+      code += `        <span class="kw">else</span>:\n`;
+      code += `            <span class="kw">return</span> <span class="st">f"${fb}"</span>\n`;
+    } else if (m.returns && m.returns.trim()) {
+      const body = m.returns.replace(/\{(\w+)\}/g, (mm,k)=>`{<span class="nm">self</span>.${k}}`);
+      code += `        <span class="kw">return</span> <span class="st">f"${body}"</span>\n`;
+    } else {
+      code += `        <span class="kw">pass</span>\n`;
+    }
+  });
+  pre.innerHTML = code;
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.right-view').forEach(v => v.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('view-' + tab).classList.add('active');
+  if (tab === 'trace') refreshTracePanel();
+}
+
+// ── TRACE ENGINE ──
+let traceSteps = [];
+let traceIndex = 0;
+
+function refreshTracePanel() {
+  const empty = document.getElementById('traceEmpty');
+  const panel = document.getElementById('tracePanel');
+  if (!objects.length) { empty.style.display=''; panel.style.display='none'; return; }
+  empty.style.display = 'none';
+  panel.style.display = 'block';
+  const sel = document.getElementById('traceObjectSelect');
+  sel.innerHTML = objects.map((o,i)=>`<option value="${i}">${o.varName} = ${o.className}(...)</option>`).join('');
+  const tsel = document.getElementById('traceTargetSelect');
+  let topts = `<option value="init">__init__()  —  create the object</option>`;
+  (currentClass ? currentClass.methods : []).forEach((m,mi)=>{ topts += `<option value="m${mi}">${m.name}()  —  run this method</option>`; });
+  tsel.innerHTML = topts;
+  document.getElementById('traceStepInfo').style.display = 'none';
+  document.getElementById('traceCode').innerHTML = '<span style="color:var(--text-muted);font-size:0.78rem">Click ▶ Run to start the execution trace</span>';
+  document.getElementById('traceMemory').innerHTML = '';
+}
+
+function buildSteps(obj) {
+  const c = currentClass;
+  const steps = [];
+  const attrList = c.attrs.map(a=>a.name).join(', ');
+  const initParams = c.attrs.length ? `, ${attrList}` : '';
+  const vals = obj.vals;
+
+  // Line definitions: [lineText, explanation, memorySnapshot]
+  const lines = [];
+  lines.push({ text: `class ${c.name}:`, note: null, mem: null });
+  lines.push({ text: `    # Constructor — called when object is created`, note: null, mem: null });
+  lines.push({
+    text: `    def __init__(self${initParams}):`,
+    note: `Python sees <strong>${obj.varName} = ${c.name}(${Object.values(vals).map((v,i)=> isNaN(v)?`"${v}"`:v ).join(', ')})</strong> and automatically calls <code>__init__</code>. <code>self</code> is a reference to the new object being created in memory.`,
+    mem: { 'self (new object)': `&lt;${c.name} instance&gt;` }
+  });
+
+  let cumMem = { 'self': `&lt;${c.name} instance&gt;` };
+  c.attrs.forEach(a => {
+    cumMem[a.name] = isNaN(vals[a.name]) ? `"${vals[a.name]}"` : vals[a.name];
+  });
+
+  c.attrs.forEach((a, i) => {
+    const val = isNaN(vals[a.name]) ? `"${vals[a.name]}"` : vals[a.name];
+    const snap = {};
+    Object.keys(cumMem).slice(0, i+2).forEach(k => snap[k] = cumMem[k]);
+    // partial mem up to this point
+    const partialMem = { 'self': `&lt;${c.name} instance&gt;` };
+    for(let j=0;j<=i;j++) { partialMem[`self.${c.attrs[j].name}`] = isNaN(vals[c.attrs[j].name]) ? `"${vals[c.attrs[j].name]}"` : vals[c.attrs[j].name]; }
+    lines.push({
+      text: `        self.${a.name} = ${a.name}`,
+      note: `Python takes the argument <code>${a.name} = ${val}</code> and binds it to this specific object via <code>self.${a.name}</code>. Every object created from <strong>${c.name}</strong> gets its own copy of <code>${a.name}</code>.`,
+      mem: partialMem
+    });
+  });
+
+  c.methods.forEach(m => {
+    lines.push({ text: ``, note: null, mem: null });
+    lines.push({ text: `    def ${m.name}(self):`, note: null, mem: null });
+    const body = (m.returns && m.returns.trim())
+      ? `        return f"${m.returns.replace(/\{(\w+)\}/g, '{self.$1}')}"`
+      : `        pass`;
+    lines.push({ text: body, note: null, mem: null });
+  });
+
+  // Final: instantiation line
+  const argStr = c.attrs.map(a => isNaN(vals[a.name]) ? `"${vals[a.name]}"` : vals[a.name]).join(', ');
+  const finalMem = {};
+  c.attrs.forEach(a => { finalMem[`${obj.varName}.${a.name}`] = isNaN(vals[a.name]) ? `"${vals[a.name]}"` : vals[a.name]; });
+  if (c.methods.length) finalMem[`${obj.varName}.methods`] = c.methods.map(m=>m.name+'()').join(', ');
+
+  // Build step list: skip null-note lines but keep them for display
+  const activeLines = lines.map((l,i) => ({ ...l, lineIdx: i })).filter(l => l.note !== null);
+  return { lines, activeLines, finalMem, varName: obj.varName, argStr, className: c.name };
+}
+
+function buildMethodSteps(obj, m) {
+  const c = currentClass;
+  const lines = [];
+  let finalMem = {};
+  lines.push({ text:`class ${c.name}:`, note:null, mem:null });
+  lines.push({ text:`    def __init__(self, ...):   # already ran when object was created`, note:null, mem:null });
+  lines.push({ text:`        ...`, note:null, mem:null });
+  lines.push({
+    text:`    def ${m.name}(self):`,
+    note:`Python runs <code>${obj.varName}.${m.name}()</code> by passing <strong>${obj.varName}</strong> in as <code>self</code>. So inside this method, every <code>self.x</code> reads ${obj.varName}'s own data.`,
+    mem: selfMem(obj)
+  });
+
+  if (m.cond && m.cond.attr) {
+    const res = evalCond(obj, m.cond);
+    const leftV = fmtVal(obj.vals[m.cond.attr]);
+    const escO = escHtml(m.cond.op);
+    lines.push({
+      text:`        if self.${m.cond.attr} ${m.cond.op} ${m.cond.val}:`,
+      note:`Substitute <code>self.${m.cond.attr}</code> = ${leftV}. The test becomes <code>${leftV} ${escO} ${escHtml(m.cond.val)}</code> → <strong>${res}</strong>.`,
+      mem:{ ['self.'+m.cond.attr]: leftV, 'condition': `${leftV} ${escO} ${escHtml(m.cond.val)} → ${res}` }
+    });
+    const trueTxt = escHtml(renderTemplate(m.cond.ifTrue, obj));
+    const falseTxt = escHtml(renderTemplate(m.cond.ifFalse, obj));
+    lines.push({
+      text:`            return f"${m.cond.ifTrue.replace(/\{(\w+)\}/g,'{self.$1}')}"`,
+      note: res ? `The condition is <strong>True</strong>, so this <code>if</code> branch runs and returns the value below.` : null,
+      mem: res ? { 'return value': `"${trueTxt}"` } : null,
+      taken: res
+    });
+    lines.push({ text:`        else:`, note:null, mem:null, taken: res ? false : undefined });
+    lines.push({
+      text:`            return f"${m.cond.ifFalse.replace(/\{(\w+)\}/g,'{self.$1}')}"`,
+      note: !res ? `The condition is <strong>False</strong>, so the <code>else</code> branch runs and returns the value below.` : null,
+      mem: !res ? { 'return value': `"${falseTxt}"` } : null,
+      taken: !res
+    });
+    finalMem = { [`${obj.varName}.${m.name}()`]: `"${res ? trueTxt : falseTxt}"` };
+  } else if (m.returns && m.returns.trim()) {
+    const out = escHtml(renderTemplate(m.returns, obj));
+    lines.push({
+      text:`        return f"${m.returns.replace(/\{(\w+)\}/g,'{self.$1}')}"`,
+      note:`The f-string replaces each <code>self.x</code> with ${obj.varName}'s value, producing the returned string.`,
+      mem:{ 'return value': `"${out}"` }
+    });
+    finalMem = { [`${obj.varName}.${m.name}()`]: `"${out}"` };
+  } else {
+    lines.push({
+      text:`        pass`,
+      note:`The body is just <code>pass</code>, so the method does nothing and returns <code>None</code>.`,
+      mem:{ 'return value': 'None' }
+    });
+    finalMem = { [`${obj.varName}.${m.name}()`]: 'None' };
+  }
+
+  const activeLines = lines.map((l,i)=>({...l, lineIdx:i})).filter(l=>l.note!==null);
+  const headerHTML = `<span class="nm">${obj.varName}</span>.<span class="fn">${m.name}</span>()  <span class="cm"># ← calls the method, self = ${obj.varName}</span>`;
+  return { lines, activeLines, finalMem, varName:obj.varName, className:c.name, headerHTML, finalLabel:'✓ Method finished — value returned' };
+}
+
+function startTrace() {
+  const idx = parseInt(document.getElementById('traceObjectSelect').value);
+  const obj = objects[idx];
+  const target = document.getElementById('traceTargetSelect').value;
+  let built;
+  if (target === 'init') built = buildSteps(obj);
+  else built = buildMethodSteps(obj, obj.methods[parseInt(target.slice(1))]);
+  traceSteps = built;
+  traceIndex = 0;
+  renderTraceCode(built, -1);
+  document.getElementById('traceStepInfo').style.display = 'block';
+  renderTraceStep();
+}
+
+function renderTraceCode(built, activeIdx) {
+  const pre = document.getElementById('traceCode');
+  let html = '';
+  const header = built.headerHTML
+    ? built.headerHTML
+    : `<span class="nm">${built.varName}</span> <span style="color:var(--text-muted)">=</span> <span class="cn">${built.className}</span>(<span style="color:#fde68a">${built.argStr}</span>)  <span class="cm"># ← this triggers __init__</span>`;
+  html += `<div class="trace-line" style="margin-bottom:6px;border-bottom:1px solid var(--border);padding-bottom:6px"><span class="line-num">→</span><span>${header}</span></div>`;
+  built.lines.forEach((l, i) => {
+    const stepIdx = built.activeLines.findIndex(s => s.lineIdx === i);
+    let cls = 'trace-line';
+    if (stepIdx !== -1) {
+      if (stepIdx < activeIdx) cls += ' done';
+      else if (stepIdx === activeIdx) cls += ' active';
+    }
+    if (l.taken === false) cls += ' untaken';
+    let text = String(l.text || '')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\b(class|def|pass|return|if|else)\b/g, '<span class="kw">$1</span>')
+      .replace(/(#.*)$/, '<span class="cm">$1</span>')
+      .replace(/\b(self)\b/g, '<span class="nm">self</span>')
+      .replace(/(__init__|__[a-z]+__)/, '<span class="fn">$1</span>');
+    html += `<div class="${cls}"><span class="line-num">${i+1}</span><span>${text || '&nbsp;'}</span></div>`;
+  });
+  pre.innerHTML = html;
+}
+
+function renderTraceStep() {
+  const built = traceSteps;
+  const step = built.activeLines[traceIndex];
+  const total = built.activeLines.length;
+
+  document.getElementById('stepCounter').textContent = `Step ${traceIndex + 1} of ${total}`;
+  document.getElementById('btnPrev').disabled = traceIndex === 0;
+  document.getElementById('btnNext').textContent = traceIndex === total - 1 ? '✓ Done' : 'Next ▶';
+
+  renderTraceCode(built, traceIndex);
+
+  // scroll active line into view
+  setTimeout(() => {
+    const active = document.querySelector('.trace-line.active');
+    if (active) active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, 50);
+
+  // explanation
+  const expEl = document.getElementById('traceExplanation');
+  expEl.innerHTML = step.note || '';
+
+  // memory state
+  const memEl = document.getElementById('traceMemory');
+  if (step.mem) {
+    let html = `<div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);margin-bottom:6px;font-weight:700">📦 Memory / Variable State</div>`;
+    Object.entries(step.mem).forEach(([k,v]) => {
+      html += `<div class="mem-row"><span class="mem-key">${k}</span><span class="mem-arrow">→</span><span class="mem-val">${v}</span></div>`;
+    });
+    // if last step show final object
+    if (traceIndex === built.activeLines.length - 1) {
+      html += `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:0.68rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--accent3);font-weight:700">${built.finalLabel || '✓ Object created in memory'}</div>`;
+      Object.entries(built.finalMem).forEach(([k,v]) => {
+        html += `<div class="mem-row"><span class="mem-key">${k}</span><span class="mem-arrow">→</span><span class="mem-val">${v}</span></div>`;
+      });
+    }
+    memEl.innerHTML = html;
+  } else {
+    memEl.innerHTML = '';
+  }
+}
+
+function traceStep(dir) {
+  const total = traceSteps.activeLines.length;
+  traceIndex = Math.max(0, Math.min(total - 1, traceIndex + dir));
+  renderTraceStep();
+}
+
+// Pre-fill with Student example
+window.onload = () => {
+  document.getElementById('className').value = 'Student';
+  addAttr('student_name', 'str');
+  addAttr('batch', 'str');
+  addAttr('psp_score', 'float');
+  addMethod('generate_report_card', 'Report for {student_name} (Batch {batch}) — PSP: {psp_score}');
+  addMethod('is_eligible_for_certificate', '', { attr:'psp_score', op:'>=', val:'80', ifTrue:'{student_name} is eligible for the certificate ✅', ifFalse:'{student_name} is not eligible yet ❌' });
+};
+</script>
+</body>
+</html>
